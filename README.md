@@ -13,6 +13,7 @@ Big thanks to [Matt Pocock](https://github.com/mattpocock/skills) for building a
 | `teaching`                | Fork of Matt Pocock's`teach` skill. Generates self-contained HTML lessons organized by subject, focused on long-term retention via retrieval practice and spacing                              |
 | `anytype-interactions`    | Based on [anyproto/anytype-agents-skill](https://github.com/anyproto/anytype-agents-skill). Restructured as a proper skill with setup wizard, stdin-pipe execution, data model, and API reference. |
 | `investigate`             | Fork of Matt Pocock's`research` skill. Investigate a question against primary sources and write findings to the repo. Delegates to a background agent so you keep working while it reads.      |
+| `spruce-handheld-development` | Terminal-only debug workflow for spruceOS handhelds: SSH, framebuffer capture, raw pixel measurement, and PyUI-native game launch.                                                          |
 
 ## Agents
 
