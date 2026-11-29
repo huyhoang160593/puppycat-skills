@@ -11,7 +11,7 @@ Scope: operations run from a terminal against a handheld with spruceOS/PyUI. The
 
 ## Access
 
-Use the device's documented host and a password supplied at runtime; never store credentials in the skill. The SSH user on spruceOS handhelds is `spruce` — `root` and the caller's local username are rejected. Keep `$DEVICE` as the host alone (for example `brick.local`) and add the user explicitly.
+Use the device's documented host and a password supplied at runtime; never store credentials in the skill. The login name is `spruce` — `root` and the caller's local username are rejected. Some devices map `spruce` to uid 0, so `id -un` printing `root` after login is expected. Keep `$DEVICE` as the host alone (for example `brick.local`) and add the user explicitly.
 
 ```bash
 export SSHPASS='<device password>'
@@ -35,17 +35,28 @@ Transient overlays (keyboard, popup) do not survive a MainUI restart. Reopen the
 
 ## Launch a game for an in-game view
 
-One graphics app owns the framebuffer. Never start RetroArch while PyUI is alive. Stage the launch command and let `principal.sh` consume it after PyUI exits, matching `MiyooTrimCommon.run_game()`:
+One graphics app owns the framebuffer. Never start RetroArch while PyUI is alive.
+
+Stage the launch command and let `principal.sh` consume it after PyUI exits. `<launch-script>` must be the path PyUI writes, containing `/Emu/<SYSTEM>/` — `standard_launch.sh` derives `EMU_NAME` from `$0` by stripping up to `/Emu/`, so its bare scripts path gives an empty core (`_libretro.so`) and no game. For J2ME that path is `/mnt/SDCARD/Emu/J2ME/../../spruce/scripts/emu/standard_launch.sh`.
 
 ```bash
-# Replace <launch-script> and <rom-path> with device paths.
-sshpass -e ssh "spruce@$DEVICE" 'printf "%s\n" "chmod a+x <launch-script>; <launch-script> <rom-path>" > /tmp/cmd_to_run.sh
-kill "$(pgrep -f mainui.py | head -1)"'
+sshpass -e ssh "spruce@$DEVICE" 'printf "%s\n" "chmod a+x <launch-script>; <launch-script> \"<rom-path>\"" > /tmp/cmd_to_run.sh
+kill -9 "$(pidof MainUI)"'
 ```
+
+Kill by `pidof MainUI`. `pgrep -f mainui.py` also matches the SSH shell running the command and can kill the session before `principal.sh` consumes the staged file.
+
+Completion: `/mnt/SDCARD/Saves/spruce/spruce.log` logs `EMU_NAME is J2ME` and a `Running CMD` whose `-L` names `freej2me_plus_libretro.so`, and `ps` shows the RetroArch and Java processes.
 
 `principal.sh` clears the framebuffer, runs the staged script, and restarts PyUI when the game exits. Apps marked `launchInPyUI: true` instead run through `run_app_in_pyui.sh` and keep PyUI up.
 
-The in-game menu reads its config at game launch, so edits need a fresh launch before capture.
+The in-game menu reads its config at game launch, so edits need a fresh launch before capture. Before blaming a game for a black frame, launch a known-good ROM through the same launcher to validate the capture path.
+
+Read targeted logs instead of recursive grepping the card:
+
+- `/mnt/SDCARD/Saves/spruce/spruce.log` — core selection, launch command
+- `/mnt/SDCARD/Saves/spruce/activity.jsonl` — START/STOP events
+- `/mnt/SDCARD/BIOS/freej2me_system/FreeJ2ME.log` — MIDlet loading, Java errors
 
 ## Completion
 
