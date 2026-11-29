@@ -11,18 +11,20 @@ Scope: operations run from a terminal against a handheld with spruceOS/PyUI. The
 
 ## Access
 
-Use the device's documented host and a password supplied at runtime; never store credentials in the skill.
+Use the device's documented host and a password supplied at runtime; never store credentials in the skill. The SSH user on spruceOS handhelds is `spruce` — `root` and the caller's local username are rejected. Keep `$DEVICE` as the host alone (for example `brick.local`) and add the user explicitly.
 
 ```bash
 export SSHPASS='<device password>'
-sshpass -e ssh "$DEVICE" 'id -un; pwd; ps w | grep MainUI | grep -v grep'
+sshpass -e ssh "spruce@$DEVICE" 'id -un; pwd; ps w | grep MainUI | grep -v grep'
 ```
+
+If `sshpass -e ssh root@"$DEVICE"` returns `Permission denied, please try again.`, that is the wrong user — not necessarily a wrong password.
 
 ## Capture a frame
 
 ```bash
-sshpass -e ssh "$DEVICE" '/mnt/SDCARD/spruce/bin64/fbgrab /tmp/shot.png >/dev/null 2>&1'
-sshpass -e scp "$DEVICE:/tmp/shot.png" /tmp/device-shot.png
+sshpass -e ssh "spruce@$DEVICE" '/mnt/SDCARD/spruce/bin64/fbgrab /tmp/shot.png >/dev/null 2>&1'
+sshpass -e scp "spruce@$DEVICE:/tmp/shot.png" /tmp/device-shot.png
 ```
 
 `fbgrab` writes a 32-bit ARGB framebuffer whose alpha channel is noise. Convert to raw RGB by discarding alpha; do not composite on white or black, which invents colours absent from the device.
@@ -37,7 +39,7 @@ One graphics app owns the framebuffer. Never start RetroArch while PyUI is alive
 
 ```bash
 # Replace <launch-script> and <rom-path> with device paths.
-sshpass -e ssh "$DEVICE" 'printf "%s\n" "chmod a+x <launch-script>; <launch-script> <rom-path>" > /tmp/cmd_to_run.sh
+sshpass -e ssh "spruce@$DEVICE" 'printf "%s\n" "chmod a+x <launch-script>; <launch-script> <rom-path>" > /tmp/cmd_to_run.sh
 kill "$(pgrep -f mainui.py | head -1)"'
 ```
 
